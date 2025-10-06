@@ -1,0 +1,123 @@
+:root {
+    /* 純色定義，確保瀏覽器渲染一致 */
+    --color-red: #ff0000;
+    --color-blue: #0000ff;
+    --color-green: #008000;
+    --color-yellow: #ffff00;
+    --color-orange: #ffa500;
+    --color-purple: #800080;
+    --color-black: #000000;
+    --color-white: #ffffff;
+}
+
+body { 
+    font-family: Arial, sans-serif; 
+    background: #f0f0f0; 
+    margin: 0; 
+    padding: 20px; 
+    color: #333;
+}
+.container { 
+    max-width: 400px; 
+    margin: auto; 
+    text-align: center; 
+}
+h1 { 
+    color: black; 
+    font-size: 2em; 
+    margin-bottom: 20px;
+}
+button { 
+    border: none; 
+    padding: 15px 20px; 
+    font-size: 1.2em; 
+    border-radius: 10px; 
+    cursor: pointer; 
+    transition: background 0.3s;
+}
+#start-btn, button[onclick="restartGame()"] { 
+    background: #4CAF50; 
+    color: white; 
+    width: 200px; 
+    margin: 10px auto; 
+    display: block;
+}
+button[onclick="restartGame()"] { 
+    background: #f44336;  /* RESTART 紅色突出 */
+}
+#start-btn:hover, button[onclick="restartGame()"]:hover { 
+    background: #45a049; 
+}
+button[onclick="restartGame()"]:hover { 
+    background: #da190b; 
+}
+#color-block { 
+    width: 200px; 
+    height: 200px; 
+    margin: 20px auto; 
+    border: 3px solid #333; 
+    /* 移除 border-radius，讓它純方形無陰影 */
+    border-radius: 0;  /* 純方形 */
+    /* 動態背景會用 var(--color-{color})，但 JS 設 backgroundColor 時需匹配 */
+}
+#color-block.red { background-color: var(--color-red); }
+#color-block.blue { background-color: var(--color-blue); }
+#color-block.green { background-color: var(--color-green); }
+#color-block.yellow { background-color: var(--color-yellow); }
+#color-block.orange { background-color: var(--color-orange); }
+#color-block.purple { background-color: var(--color-purple); }
+#color-block.black { background-color: var(--color-black); }
+#color-block.white { background-color: var(--color-white); }
+#timer, #question-info { 
+    font-size: 1.2em; 
+    margin: 10px 0;
+}
+#options { 
+    display: grid; 
+    grid-template-columns: 1fr 1fr;  /* 2x2 排列 */
+    gap: 15px;  /* 間距 */
+    max-width: 300px; 
+    margin: 20px auto;
+}
+.option-btn { 
+    width: 120px;  /* 加大點，適合 2x2 */
+    height: 80px; 
+    font-size: 1.1em; 
+    background: #d0d0d0;  /* 深灰背景，確保 white 文字清晰 */
+    color: #333;  /* 預設文字深色，但隨機覆蓋 */
+    border: 2px solid #bbb;  /* 加深邊框 */
+    border-radius: 8px; 
+    font-weight: bold;  /* 粗體加強標籤 */
+}
+.option-btn:hover:not(:disabled) { 
+    background: #c0c0c0;  /* hover 更深灰 */
+    transform: scale(1.05);  /* 輕微放大 */
+}
+.option-btn:disabled { 
+    opacity: 0.5; 
+    cursor: not-allowed;
+}
+#end-screen h2 { 
+    color: #4CAF50; 
+    margin: 20px 0;
+}
+#stats-table { 
+    width: 100%; 
+    border-collapse: collapse; 
+    margin: 20px 0; 
+    background: white;
+}
+#stats-table th, #stats-table td { 
+    border: 1px solid #ddd; 
+    padding: 12px; 
+    text-align: left;
+}
+#stats-table th { 
+    background: #f2f2f2; 
+    font-weight: bold;
+}
+@media (max-width: 480px) { 
+    .container { padding: 10px; } 
+    #options { gap: 10px; }
+    .option-btn { width: 100px; height: 60px; }
+}

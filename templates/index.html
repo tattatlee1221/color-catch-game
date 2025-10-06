@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CATCH COLOR</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>CATCH COLOR</h1>
+        
+        <!-- 起始畫面 -->
+        <div id="start-screen">
+            <button id="start-btn" onclick="startGame()">START</button>
+        </div>
+        
+        <!-- 遊戲畫面 -->
+        <div id="game-screen" style="display:none;">
+            <div id="question-info">Question <span id="q-num">1</span>/10</div>
+            <div id="color-block"></div>
+            <div id="timer">Time: <span id="time-elapsed">0.0</span>s</div>
+            <div id="options"></div>
+        </div>
+        
+        <!-- 結束畫面 -->
+        <div id="end-screen" style="display:none;">
+            <h2>Game Finished!</h2>
+            <table id="stats-table">
+                <tr><th>Total Time</th><td id="total-time"></td></tr>
+                <tr><th>Avg Time</th><td id="avg-time"></td></tr>
+                <tr><th>Total Errors</th><td id="total-errors"></td></tr>
+                <tr><th>Per Question Times</th><td id="per-times"></td></tr>
+                <tr><th>Per Question Errors</th><td id="per-errors"></td></tr>
+            </table>
+            <button onclick="restartGame()">RESTART</button>
+        </div>
+    </div>
+    <script>
+        const COLORS = {{ COLORS | tojson }};
+        const COLOR_NAMES = {{ COLOR_NAMES | tojson }};
+        let timerInterval;
+        let questionStartTime;
+        let disabledUntil = 0;
+
+        function randomColor() {
+            return COLORS[Math.floor(Math.random() * COLORS.length)];
+        }
+
+        function disableButtons(disable) {
+            const btns = document.querySelectorAll('#options .option-btn');
+            btns.forEach(btn => {
+                btn.disabled = disable;
+                btn.style.opacity = disable ? '0.5' : '1';
+            });
+        }
+
+        function startTimer() {
+            questionStartTime = Date.now();
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(updateTimer, 100);
+        }
+
+        function updateTimer() {
+            const elapsed = ((Date.now() - questionStartTime) / 1000).toFixed(1);
+            document.getElementById('time-elapsed').textContent = elapsed;
+        }
+
+        function setupGame(state) {
+            document.getElementById('start-screen').style.display = 'none';
+    document.getElementById('game-screen').style.display = 'block';
+    document.getElementById('end-screen').style.display = 'none';
+
+    document.getElementById('q-num').textContent = state.question_num;
+    const colorBlock = document.getElementById('color-block');
+    colorBlock.className = state.correct_color;  // 純色 class
+
+    const optionsDiv = document.getElementById('options');
+    optionsDiv.innerHTML = '';
+    state.options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.textContent = COLOR_NAMES[opt];
+        btn.style.color = randomColor();
+        btn.onclick = () => selectOption(opt);
+        optionsDiv.appendChild(btn);
+    });
+
+            disabledUntil = state.disabled_until * 1000;
+            if (Date.now() < disabledUntil) {
+                disableButtons(true);
+                setTimeout(() => {
+                    disableButtons(false);
+                    disabledUntil = 0;
+                }, disabledUntil - Date.now());
+            } else {
+                disableButtons(false);
+            }
+
+            startTimer();
+        }
+
+        function showEnd(stats) {
+            document.getElementById('game-screen').style.display = 'none';
+            document.getElementById('end-screen').style.display = 'block';
+
+            document.getElementById('total-time').textContent = stats.total_time + 's';
+            document.getElementById('avg-time').textContent = stats.avg_time + 's';
+            document.getElementById('total-errors').textContent = stats.total_errors;
+            document.getElementById('per-times').textContent = stats.times.join(', ');
+            document.getElementById('per-errors').textContent = stats.errors.join(', ');
+        }
+
+        function selectOption(color) {
+            if (Date.now() < disabledUntil) return;
+
+            fetch('/select', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `color=${color}`
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.error) return;
+                if (data.correct === false) {
+                    disabledUntil = data.disabled_until * 1000;
+                    disableButtons(true);
+                    setTimeout(() => {
+                        disableButtons(false);
+                        disabledUntil = 0;
+                    }, 2000);
+                } else if (data.finished) {
+                    showEnd(data.stats);
+                } else {
+                    setupGame(data);
+                }
+            });
+        }
+
+        function startGame() {
+            fetch('/start', { method: 'POST' })
+                .then(r => r.json())
+                .then(setupGame);
+        }
+
+        function restartGame() {
+            fetch('/restart', { method: 'POST' })
+                .then(r => r.json())
+                .then(() => {
+                    document.getElementById('end-screen').style.display = 'none';
+                    document.getElementById('start-screen').style.display = 'block';
+                    if (timerInterval) clearInterval(timerInterval);
+                });
+        }
+
+        // 初始載入：檢查狀態（支援 refresh 恢復）
+        window.addEventListener('load', () => {
+            fetch('/get_state')
+                .then(r => r.json())
+                .then(state => {
+                    if (state.game_started) {
+                        setupGame(state);
+                    } else if (state.finished) {
+                        showEnd(state.stats);
+                    }
+                });
+        });
+    </script>
+</body>
+</html>
